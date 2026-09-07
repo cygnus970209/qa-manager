@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {
-  ArrowUpDown, Bell, Check, ChevronDown, ClipboardList, Folder, GitBranch, Home, LayoutDashboard, LogOut,
+  ArrowUpDown, Bell, Check, ChevronDown, ClipboardList, Folder, Home, LayoutDashboard, LogOut,
   Monitor, Moon, PanelLeftClose, PanelLeftOpen, Pin, PinOff, Play, Plus, Search, Settings, ShieldCheck, Sun,
   UserRound, Users, X,
 } from '@lucide/vue'
@@ -59,19 +59,19 @@ function dotClass(p: Project) {
   return 'bg-slate-300 dark:bg-slate-600'
 }
 
-/* ─── 프로젝트 하위 메뉴 ─── */
-type SubKey = 'overview' | 'cases' | 'flow' | 'runs'
+/* ─── 프로젝트 하위 메뉴 ───
+ * 테스트 플로우(그래프)는 고급 기능이라 메뉴에서 빼고, 테스트 케이스 화면 안의 '플로우로 만들기'로 들어간다.
+ * 플로우 화면(view=flow)에 있어도 하이라이트는 테스트 케이스에 남긴다. */
+type SubKey = 'overview' | 'cases' | 'runs'
 const subItems: { key: SubKey; icon: unknown; label: string }[] = [
   { key: 'overview', icon: Home, label: 'shell.sidebar.menu.overview' },
   { key: 'cases', icon: ClipboardList, label: 'shell.sidebar.menu.testCases' },
-  { key: 'flow', icon: GitBranch, label: 'shell.sidebar.menu.testFlow' },
   { key: 'runs', icon: Play, label: 'shell.sidebar.menu.testRuns' },
 ]
 function subTo(pid: number, key: SubKey) {
   switch (key) {
     case 'overview': return `/project/${pid}`
     case 'cases': return `/project/${pid}?tab=tests`
-    case 'flow': return `/project/${pid}?tab=tests&view=flow`
     case 'runs': return `/project/${pid}?tab=runs`
   }
 }
@@ -80,7 +80,7 @@ const activeSub = computed<SubKey | null>(() => {
   if (!routeProjectId.value) return null
   const tab = route.query.tab
   if (tab === 'runs') return 'runs'
-  if (tab === 'tests') return route.query.view === 'flow' ? 'flow' : 'cases'
+  if (tab === 'tests') return 'cases'
   return 'overview'
 })
 

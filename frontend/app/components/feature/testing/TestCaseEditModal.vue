@@ -114,7 +114,7 @@ function removeStepImage(idx: number) {
 
 async function onSubmit() {
   error.value = null
-  // 빈 action 행은 저장에서 제외
+  // 빈 action 행은 저장에서 제외. 단계는 선택 사항 — 제목만 있는 체크리스트형 케이스도 허용한다.
   const steps: TestStep[] = form.steps
     .filter((s) => s.action.trim() !== '')
     .map((s) => ({
@@ -122,10 +122,6 @@ async function onSubmit() {
       expected: s.expected.trim(),
       ...(s.image ? { image: s.image } : {}),
     }))
-  if (steps.length === 0) {
-    error.value = t('testcase.modal.stepsRequired')
-    return
-  }
   submitting.value = true
   try {
     let saved: TestCase

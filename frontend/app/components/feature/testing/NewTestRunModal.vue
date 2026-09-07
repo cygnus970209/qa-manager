@@ -1,19 +1,39 @@
 <script setup lang="ts">
 import { Loader2 } from '@lucide/vue'
 import AppDialog from '~/components/base/AppDialog.vue'
+import AppSelect from '~/components/base/AppSelect.vue'
 import PriorityBadge from '~/components/base/PriorityBadge.vue'
-import type { TestCase, TestPlatform, TestRunDetail, TestSuite } from '~/types/api'
+import type { SelectOption } from '~/composables/useSelectOptions'
+import type { ProjectUpdate, TestCase, TestPlatform, TestRunDetail, TestSuite } from '~/types/api'
 
 const props = defineProps<{
   open: boolean
-  updateId: number
+  /** 미리 정해진 업데이트(개요의 업데이트 카드에서 열 때). 없으면 모달 안에서 updates 중 하나를 고른다. */
+  updateId?: number
   projectId: number
-  defaultName: string
+  /** updateId 가 없을 때 고를 업데이트 목록 */
+  updates?: ProjectUpdate[]
+  defaultName?: string
 }>()
 const emit = defineEmits<{ close: []; created: [detail: TestRunDetail] }>()
 
 const testingApi = useTesting()
 const { t } = useI18n()
+
+/* ── 대상 업데이트: prop 으로 받았으면 고정, 아니면 셀렉트 (배포완료가 아닌 첫 업데이트가 기본) ── */
+const selectedUpdateId = ref<number | null>(null)
+const updateOptions = computed<SelectOption<number | null>[]>(() =>
+  (props.updates ?? []).map((u) => ({ value: u.id, label: `${u.version} · ${u.title}` })),
+)
+function autoName(id: number | null) {
+  const u = (props.updates ?? []).find((x) => x.id === id)
+  return u ? t('project.runs.defaultRunName', { version: u.version }) : ''
+}
+// 업데이트를 바꾸면 자동 이름도 따라가되, 사용자가 직접 고친 이름은 건드리지 않는다
+watch(selectedUpdateId, (id, prev) => {
+  if (props.updateId != null) return
+  if (name.value.trim() === '' || name.value === autoName(prev)) name.value = autoName(id)
+})
 
 const name = ref('')
 const suites = ref<TestSuite[]>([])
@@ -42,7 +62,11 @@ const runItemCount = computed(() => selected.value.size * Math.max(selectedPlatf
 // 부모가 v-if 로 마운트와 동시에 open=true 를 넘기는 경우가 있어 immediate 로 초기 로드를 보장한다.
 watch(() => props.open, async (v) => {
   if (!v) return
-  name.value = props.defaultName
+  selectedUpdateId.value = props.updateId
+    ?? (props.updates ?? []).find((u) => u.status !== 'released')?.id
+    ?? props.updates?.[0]?.id
+    ?? null
+  name.value = props.defaultName ?? autoName(selectedUpdateId.value)
   selected.value = new Set()
   selectedPlatforms.value = new Set()
   error.value = null
@@ -118,17 +142,18 @@ function toggleAll() {
   selected.value = allSelected.value ? new Set() : new Set(cases.value.map((c) => c.id))
 }
 
-const canSubmit = computed(() => name.value.trim() !== '' && selected.value.size > 0)
+const canSubmit = computed(() => name.value.trim() !== '' && selected.value.size > 0 && selectedUpdateId.value != null)
 
 async function onSubmit() {
-  if (submitting.value || !canSubmit.value) return
+  const updateId = selectedUpdateId.value
+  if (submitting.value || !canSubmit.value || updateId == null) return
   submitting.value = true
   error.value = null
   try {
-    // 그룹 표시 순서(스위트 정렬 → 미분류)대로 caseIds 를 구성해 런 내 정렬을 자연스럽게 유지
+    // 그룹 표시 순서(폴더 정렬 → 미분류)대로 caseIds 를 구성해 실행 내 정렬을 자연스럽게 유지
     const caseIds = groups.value.flatMap((g) => g.cases.filter((c) => selected.value.has(c.id)).map((c) => c.id))
     const platforms = PLATFORMS.filter((p) => selectedPlatforms.value.has(p.value)).map((p) => p.value)
-    const detail = await testingApi.createRun(props.updateId, { name: name.value.trim(), caseIds, platforms })
+    const detail = await testingApi.createRun(updateId, { name: name.value.trim(), caseIds, platforms })
     emit('created', detail)
     emit('close')
   } catch (e: any) {
@@ -142,6 +167,18 @@ async function onSubmit() {
 <template>
   <AppDialog :open="open" :title="$t('testrun.modal.title')" max-width="max-w-2xl" @close="emit('close')">
     <form id="new-testrun-form" class="space-y-4" @submit.prevent="onSubmit">
+      <!-- 업데이트를 미리 받지 않았으면(테스트 실행 탭에서 열 때) 여기서 고른다 -->
+      <label v-if="updateId == null" class="block">
+        <span class="block text-xs font-medium text-slate-600 dark:text-slate-300">{{ $t('testrun.modal.updateLabel') }}</span>
+        <AppSelect
+          v-model="selectedUpdateId"
+          class="mt-1"
+          size="md"
+          :options="updateOptions"
+          :placeholder="$t('testrun.modal.updatePlaceholder')"
+        />
+      </label>
+
       <label class="block">
         <span class="block text-xs font-medium text-slate-600 dark:text-slate-300">{{ $t('testrun.modal.nameLabel') }}</span>
         <input

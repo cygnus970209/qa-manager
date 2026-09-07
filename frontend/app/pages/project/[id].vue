@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Plus, ArrowUpDown } from '@lucide/vue'
+import { ArrowLeft, ArrowUpDown, Plus } from '@lucide/vue'
 import ProjectHeader from '~/components/feature/ProjectHeader.vue'
 import UpdateAccordion from '~/components/feature/UpdateAccordion.vue'
 import QaStatusSummary from '~/components/feature/QaStatusSummary.vue'
@@ -89,10 +89,15 @@ function updateVersion(updateId: number) {
 }
 
 const runModalOpen = ref(false)
+/** 개요의 업데이트 카드에서 열면 그 업데이트로 고정, 테스트 실행 탭 버튼으로 열면 null(모달에서 선택) */
 const runModalUpdate = ref<ProjectUpdate | null>(null)
 function onNewRun(updateId: number) {
   runModalUpdate.value = updates.value.find((u) => u.id === updateId) ?? null
   if (runModalUpdate.value) runModalOpen.value = true
+}
+function openRunModal() {
+  runModalUpdate.value = null
+  runModalOpen.value = true
 }
 function onRunCreated(detail: TestRunDetail) {
   runModalOpen.value = false
@@ -326,15 +331,35 @@ async function confirmUpdateDelete() {
 
       <!-- 테스트 케이스 화면 (사이드바: 테스트 케이스 / 테스트 플로우) -->
       <section v-if="activeTab === 'tests'" class="mt-6">
-        <TestCaseListView v-if="testView === 'list'" :project-id="project.id" />
-        <TestFlowView v-else :project-id="project.id" :updates="updates" />
+        <TestCaseListView v-if="testView === 'list'" :project-id="project.id" :updates="updates" />
+        <template v-else>
+          <!-- 플로우는 케이스 목록의 '플로우로 만들기'로 들어오는 고급 화면 — 돌아갈 길을 위에 둔다 -->
+          <NuxtLink
+            :to="`/project/${project.id}?tab=tests`"
+            class="mb-3 inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-emerald-600 dark:text-slate-400 dark:hover:text-emerald-400"
+          >
+            <ArrowLeft class="h-3.5 w-3.5" /> {{ $t('project.tests.backToCases') }}
+          </NuxtLink>
+          <TestFlowView :project-id="project.id" :updates="updates" />
+        </template>
       </section>
 
-      <!-- 테스트 런 화면 -->
+      <!-- 테스트 실행 화면 -->
       <section v-else-if="activeTab === 'runs'" class="mt-6">
-        <div class="mb-3 flex items-center justify-between">
-          <h2 class="text-sm font-semibold text-slate-700 dark:text-slate-200">{{ $t('project.runs.title') }}</h2>
-          <span class="text-xs text-slate-400 dark:text-slate-500">{{ $t('project.runs.count', runs.length) }}</span>
+        <div class="mb-3 flex items-center justify-between gap-2">
+          <h2 class="text-sm font-semibold text-slate-700 dark:text-slate-200">
+            {{ $t('project.runs.title') }}
+            <span class="ml-1 text-xs font-normal text-slate-400 dark:text-slate-500">{{ $t('project.runs.count', runs.length) }}</span>
+          </h2>
+          <button
+            type="button"
+            :disabled="updates.length === 0"
+            :title="updates.length === 0 ? $t('project.runs.needUpdate') : undefined"
+            class="inline-flex items-center gap-1 rounded-md bg-emerald-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
+            @click="openRunModal"
+          >
+            <Plus class="h-3.5 w-3.5" /> {{ $t('testrun.summary.newRun') }}
+          </button>
         </div>
         <div class="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
           <table class="w-full text-left text-sm">
@@ -458,11 +483,12 @@ async function confirmUpdateDelete() {
       </div>
 
       <NewTestRunModal
-        v-if="runModalUpdate"
+        v-if="runModalOpen"
         :open="runModalOpen"
-        :update-id="runModalUpdate.id"
+        :update-id="runModalUpdate?.id"
+        :updates="updates"
         :project-id="project.id"
-        :default-name="$t('project.runs.defaultRunName', { version: runModalUpdate.version })"
+        :default-name="runModalUpdate ? $t('project.runs.defaultRunName', { version: runModalUpdate.version }) : undefined"
         @close="runModalOpen = false; runModalUpdate = null"
         @created="onRunCreated"
       />

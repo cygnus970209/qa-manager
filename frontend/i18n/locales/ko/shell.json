@@ -23,8 +23,7 @@
       "menu": {
         "overview": "개요",
         "testCases": "테스트 케이스",
-        "testFlow": "테스트 플로우",
-        "testRuns": "테스트 런"
+        "testRuns": "테스트 실행"
       },
       "newNotifications": "새 알림 {n}건",
       "reorder": "프로젝트 순서 변경",

@@ -16,6 +16,8 @@
     },
     "modal": {
       "title": "New Test Run",
+      "updateLabel": "Update",
+      "updatePlaceholder": "Select an update",
       "nameLabel": "Run name",
       "namePlaceholder": "e.g. v1.2.0 regression run",
       "casesLabel": "Test cases to include",
@@ -23,7 +25,7 @@
       "deselectAll": "Deselect all",
       "selectedCount": "1 selected | {n} selected",
       "ungrouped": "Uncategorized",
-      "emptyCases": "Create test cases in the Test Cases tab first.",
+      "emptyCases": "Create test cases in the Test Cases menu first, or paste them from Excel.",
       "loadFailed": "Failed to load test cases.",
       "create": "Create",
       "creating": "Creating...",

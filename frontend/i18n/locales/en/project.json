@@ -93,7 +93,11 @@
       "colCreated": "Created",
       "closed": "Closed",
       "open": "In progress",
-      "empty": "No test runs yet. Create one from an update on the overview."
+      "empty": "No test runs yet. Use the 'New Test Run' button above to create one.",
+      "needUpdate": "Create an update (version) on the overview first."
+    },
+    "tests": {
+      "backToCases": "Back to test cases"
     }
   }
 }
